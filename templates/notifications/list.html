@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}اعلان‌ها{% endblock %}
+{% block content %}
+<h2>اعلان‌ها</h2>
+<table class="tbl">
+  <tbody>
+  {% for n in items %}
+    <tr class="{% if not n.is_read %}unread{% endif %}">
+      <td class="muted" style="white-space:nowrap">{{ n.created_at|jdatetime }}</td>
+      <td>{% if n.url %}<a href="{{ n.url }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td>اعلانی وجود ندارد.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

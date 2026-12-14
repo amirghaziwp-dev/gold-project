@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}تسویه {{ s.pk|fa }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h2>تسویه #{{ s.pk|fa }}</h2>
+  <span class="badge {{ s.status }}">{{ s.get_status_display }}</span>
+  {% if s.is_overdue %}<span class="badge closed">معوق</span>{% endif %}
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div><span class="muted">خریدار (بدهکار)</span><br><b>{{ s.buyer.display_name }}</b></div>
+    <div><span class="muted">فروشنده (بستانکار)</span><br><b>{{ s.seller.display_name }}</b></div>
+    <div><span class="muted">مبلغ قابل پرداخت</span><br><b class="num">{{ s.amount|money }} تومان</b></div>
+    <div><span class="muted">مهلت پرداخت</span><br><b>{{ s.due_at|jdatetime }}</b></div>
+  </div>
+  {% if s.note %}<p class="msg warning" style="margin-top:12px">{{ s.note }}</p>{% endif %}
+</div>
+
+<h3>معاملات این تسویه</h3>
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>زمان</th><th>محصول</th><th>مقدار</th><th>قیمت واحد</th><th>مبلغ</th></tr></thead>
+  <tbody>
+  {% for t in trades %}
+    <tr><td>{{ t.created_at|jdatetime }}</td><td>{{ t.product.name }}</td><td class="num">{{ t.quantity|qty }} {{ t.product.get_unit_display }}</td>
+        <td class="num">{{ t.price|money }}</td><td class="num">{{ t.total|money }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h3>رسیدهای پرداخت</h3>
+<div class="card">
+  {% for p in proofs %}
+    <p>
+      {{ p.created_at|jdatetime }} · {{ p.uploaded_by.display_name }}
+      {% if p.tracking_code %} · کد پیگیری: <b class="num">{{ p.tracking_code }}</b>{% endif %}
+      {% if p.image %} · <a href="{% url 'settlements:proof_file' p.pk %}" target="_blank">مشاهده‌ی تصویر / فایل رسید</a>{% endif %}
+    </p>
+  {% empty %}
+    <p class="muted">هنوز رسیدی ثبت نشده است.</p>
+  {% endfor %}
+</div>
+
+{% if can_pay %}
+<div class="card">
+  <h3>ثبت رسید پرداخت</h3>
+  <p class="muted">پس از واریز به حساب فروشنده، کد پیگیری و/یا تصویر رسید را ثبت کنید.</p>
+  <form method="post" action="{% url 'settlements:upload_proof' s.pk %}" enctype="multipart/form-data">{% csrf_token %}
+    {% for f in form %}<div class="field">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
+    <button class="btn green">ثبت رسید</button>
+  </form>
+</div>
+{% endif %}
+
+{% if can_confirm %}
+<div class="card">
+  <h3>تأیید دریافت وجه</h3>
+  <form method="post" action="{% url 'settlements:confirm' s.pk %}" class="inline" style="margin-bottom:12px">{% csrf_token %}
+    <button class="btn green">وجه را دریافت کردم</button>
+  </form>
+  <form method="post" action="{% url 'settlements:deny' s.pk %}" class="inline">{% csrf_token %}
+    <input type="text" name="note" placeholder="توضیح (اختیاری)" size="40">
+    <button class="btn red">وجه دریافت نشد</button>
+  </form>
+</div>
+{% endif %}
+
+{% if user.role == 'admin' and s.status != 'settled' %}
+<div class="card">
+  <h3>تصمیم ادمین</h3>
+  <form method="post" action="{% url 'settlements:resolve' s.pk %}" class="inline">{% csrf_token %}
+    <input type="text" name="note" placeholder="یادداشت (اختیاری)" size="40">
+    <button name="action" value="settle" class="btn green">تسویه‌شده اعلام شود</button>
+    <button name="action" value="reject" class="btn red">پرداخت پذیرفته نشد (بازگشت به در انتظار پرداخت)</button>
+  </form>
+</div>
+{% endif %}
+
+<a href="{% url 'settlements:list' %}">← بازگشت به لیست</a>
+{% endblock %}

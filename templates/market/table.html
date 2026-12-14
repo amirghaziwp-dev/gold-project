@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load static fa %}
+{% block title %}جدول نرخ{% endblock %}
+{% block content %}
+<div class="head">
+  <h2>جدول نرخ لحظه‌ای</h2>
+  <span id="market-badge" class="badge {% if market_open %}open{% else %}closed{% endif %}">{% if market_open %}بازار باز است{% else %}بازار بسته است{% endif %}</span>
+  <span class="muted">به‌روزرسانی خودکار هر ۵ ثانیه · آخرین: <span id="last-update">{{ state.updated_at|jdatetime }}</span></span>
+</div>
+
+<div class="table-wrap">
+<table class="tbl" id="price-table" data-url="{% url 'market:prices_json' %}">
+  <thead>
+    <tr>
+      <th>محصول</th><th>واحد</th><th>نرخ (تومان)</th><th>تغییر</th><th>موجودی قابل خرید</th>
+      {% if user.role == 'dealer' %}<th>ثبت سفارش فوری</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr data-id="{{ row.product.id }}">
+      <td>{{ row.product.name }}</td>
+      <td>{{ row.product.get_unit_display }}</td>
+      <td class="price num {{ row.info.direction }}" data-price>{{ row.price_text }}</td>
+      <td class="num {{ row.info.direction }}" data-diff>{{ row.diff_text }}</td>
+      <td class="num" data-supply>{{ row.supply_text }}</td>
+      {% if user.role == 'dealer' %}
+      <td>
+        <form method="post" action="{% url 'orders:place' %}" class="inline">{% csrf_token %}
+          <input type="hidden" name="product" value="{{ row.product.id }}">
+          <input type="number" name="quantity" class="qty" step="{{ row.product.step }}" min="{{ row.product.step }}" placeholder="مقدار" required>
+          <button name="side" value="buy" class="btn green small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('خرید {{ row.product.name }} با نرخ فعلی ثبت شود؟')">خرید</button>
+          <button name="side" value="sell" class="btn red small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('فروش {{ row.product.name }} با نرخ فعلی ثبت شود؟')">فروش</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">هنوز محصولی تعریف نشده است.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if user.role == 'supplier' %}<p class="muted">برای ثبت موجودی به صفحه‌ی <a href="{% url 'orders:list' %}">موجودی من</a> بروید.</p>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/market.js' %}"></script>{% endblock %}

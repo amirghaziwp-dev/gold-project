@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}پنل مدیریت{% endblock %}
+{% block content %}
+<h2>پنل مدیریت</h2>
+
+<div class="grid">
+  <div class="stat"><span class="muted">طلافروش‌ها</span><b>{{ dealer_count|fa }}</b></div>
+  <div class="stat"><span class="muted">تأمین‌کننده‌ها</span><b>{{ supplier_count|fa }}</b></div>
+  <div class="stat"><span class="muted">معاملات امروز</span><b>{{ today_trades|fa }}</b></div>
+  <div class="stat"><span class="muted">تسویه‌های باز</span><b>{{ open_settlements|fa }}</b></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>وضعیت بازار:
+    <span class="badge {% if state.is_open %}open{% else %}closed{% endif %}">{% if state.is_open %}باز{% else %}بسته{% endif %}</span>
+  </h3>
+  <form method="post" action="{% url 'market:toggle' %}" class="inline">{% csrf_token %}
+    {% if state.is_open %}
+      <button name="action" value="close" class="btn red">بستن بازار</button>
+    {% else %}
+      <button name="action" value="open" class="btn green">باز کردن بازار</button>
+      {% if overdue_count %}<button name="action" value="force_open" class="btn gray">باز کردن اجباری</button>{% endif %}
+    {% endif %}
+  </form>
+  {% if overdue_count %}<p class="muted">⚠ {{ overdue_count|fa }} تسویه‌ی معوق وجود دارد؛ بدهکاران نمی‌توانند سفارش جدید ثبت کنند.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>تغییر قیمت (لحظه‌ای)</h3>
+  <p class="muted">با ثبت قیمت، سفارش‌های شرطی آن محصول همان لحظه بررسی می‌شوند.</p>
+  <div class="table-wrap">
+  <table class="tbl">
+    <thead><tr><th>محصول</th><th>قیمت فعلی</th><th>قیمت جدید (تومان)</th></tr></thead>
+    <tbody>
+    {% for row in products %}
+      <tr>
+        <td>{{ row.product.name }} <span class="muted">({{ row.product.get_unit_display }})</span></td>
+        <td class="num {{ row.info.direction }}">{{ row.info.price|money }}</td>
+        <td>
+          <form method="post" action="{% url 'market:set_price' %}" class="inline">{% csrf_token %}
+            <input type="hidden" name="product" value="{{ row.product.id }}">
+            <input type="number" name="price" min="1" required placeholder="قیمت جدید">
+            <button class="btn small">ثبت</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="{% url 'market:fetch_api' %}" style="margin-top:12px">{% csrf_token %}
+    <button class="btn gray">دریافت قیمت از API</button>
+    {% if not api_ready %}<span class="muted">آدرس API تنظیم نشده است (PRICE_API_URL).</span>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <h3>تسویه‌های معوق</h3>
+  {% if overdue %}
+  <table class="tbl">
+    <thead><tr><th>#</th><th>خریدار</th><th>فروشنده</th><th>مبلغ</th><th>مهلت</th><th></th></tr></thead>
+    <tbody>
+    {% for s in overdue %}
+      <tr><td>{{ s.pk|fa }}</td><td>{{ s.buyer.display_name }}</td><td>{{ s.seller.display_name }}</td>
+          <td class="num">{{ s.amount|money }}</td><td>{{ s.due_at|jdatetime }}</td>
+          <td><a href="{% url 'settlements:detail' s.pk %}">مشاهده</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">تسویه‌ی معوقی وجود ندارد.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>آخرین تغییرات قیمت</h3>
+  <table class="tbl">
+    <thead><tr><th>زمان</th><th>محصول</th><th>قیمت</th><th>منبع</th><th>توسط</th></tr></thead>
+    <tbody>
+    {% for p in recent_prices %}
+      <tr><td>{{ p.created_at|jdatetime }}</td><td>{{ p.product.name }}</td><td class="num">{{ p.price|money }}</td>
+          <td>{{ p.get_source_display }}</td><td>{% if p.changed_by %}{{ p.changed_by.display_name }}{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

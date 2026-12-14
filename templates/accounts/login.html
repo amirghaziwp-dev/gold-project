@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}ورود{% endblock %}
+{% block content %}
+<div class="card login-box">
+  <h2>ورود به سامانه</h2>
+  <p class="muted">حساب کاربری توسط ادمین ساخته می‌شود.</p>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <div class="field"><label>نام کاربری</label>{{ form.username }}</div>
+    <div class="field"><label>رمز عبور</label>{{ form.password }}</div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn">ورود</button>
+  </form>
+</div>
+{% endblock %}

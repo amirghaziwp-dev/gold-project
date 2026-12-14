@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}گزارش‌ها{% endblock %}
+{% block content %}
+<h2>تاریخچه‌ی معاملات</h2>
+
+<form method="get" class="card filters">
+  <div class="field"><label>از تاریخ (شمسی)</label><input name="from" value="{{ filters.from }}" placeholder="1405/01/01"></div>
+  <div class="field"><label>تا تاریخ (شمسی)</label><input name="to" value="{{ filters.to }}" placeholder="1405/12/29"></div>
+  <div class="field"><label>محصول</label>
+    <select name="product"><option value="">همه</option>
+      {% for p in products %}<option value="{{ p.id }}" {% if filters.product == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></div>
+  {% if user.role != 'admin' %}
+  <div class="field"><label>نوع</label>
+    <select name="side">
+      <option value="">همه</option>
+      <option value="buy" {% if filters.side == 'buy' %}selected{% endif %}>خرید</option>
+      <option value="sell" {% if filters.side == 'sell' %}selected{% endif %}>فروش</option>
+    </select></div>
+  {% endif %}
+  <div class="field"><button class="btn">اعمال فیلتر</button></div>
+  <div class="field"><a class="btn gray" href="{% url 'reports:csv' %}?{{ request.GET.urlencode }}">خروجی CSV</a></div>
+</form>
+
+<div class="grid" style="margin-bottom:16px">
+  <div class="stat"><span class="muted">تعداد معاملات</span><b>{{ totals.count|fa }}</b></div>
+  <div class="stat"><span class="muted">حجم مالی (تومان)</span><b class="num">{{ totals.volume|money }}</b></div>
+</div>
+
+{% if by_product %}
+<h3>حجم معاملات به تفکیک محصول</h3>
+<table class="tbl" style="margin-bottom:16px">
+  <thead><tr><th>محصول</th><th>تعداد معامله</th><th>مقدار کل</th><th>حجم مالی</th></tr></thead>
+  <tbody>
+  {% for r in by_product %}
+    <tr><td>{{ r.product__name }}</td><td>{{ r.n|fa }}</td><td class="num">{{ r.qty|qty }}</td><td class="num">{{ r.volume|money }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr>
+    <th>زمان</th><th>محصول</th>
+    {% if user.role == 'admin' %}<th>خریدار</th><th>فروشنده</th>{% else %}<th>نوع</th><th>طرف معامله</th>{% endif %}
+    <th>مقدار</th><th>قیمت واحد</th><th>مبلغ</th><th>تسویه</th>
+  </tr></thead>
+  <tbody>
+  {% for t in trades %}
+    <tr>
+      <td>{{ t.created_at|jdatetime }}</td>
+      <td>{{ t.product.name }}</td>
+      {% if user.role == 'admin' %}
+        <td>{{ t.buyer.display_name }}</td><td>{{ t.seller.display_name }}</td>
+      {% elif t.buyer_id == user.id %}
+        <td><span class="badge open">خرید</span></td><td>{{ t.seller.display_name }}</td>
+      {% else %}
+        <td><span class="badge closed">فروش</span></td><td>{{ t.buyer.display_name }}</td>
+      {% endif %}
+      <td class="num">{{ t.quantity|qty }}</td>
+      <td class="num">{{ t.price|money }}</td>
+      <td class="num">{{ t.total|money }}</td>
+      <td>{% if t.settlement %}<a href="{% url 'settlements:detail' t.settlement_id %}"><span class="badge {{ t.settlement.status }}">{{ t.settlement.get_status_display }}</span></a>{% else %}—{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">معامله‌ای یافت نشد.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

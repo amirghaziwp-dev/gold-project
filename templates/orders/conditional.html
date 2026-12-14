@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}سفارش شرطی{% endblock %}
+{% block content %}
+<h2>سفارش شرطی</h2>
+<p class="muted">با هر تغییر قیمت، شرط شما بررسی می‌شود؛ اگر برقرار بود (و بازار باز بود) سفارش خودکار با قیمت همان لحظه اجرا می‌شود.</p>
+
+<div class="card">
+  <h3>ثبت سفارش شرطی جدید</h3>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% for f in form %}
+      <div class="field">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>
+    {% endfor %}
+    <button class="btn">ثبت</button>
+  </form>
+  <p class="muted">نرخ فعلی:
+    {% for row in prices %}{{ row.product.name }}: {{ row.price|money }}{% if not forloop.last %} · {% endif %}{% endfor %}
+  </p>
+</div>
+
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>محصول</th><th>نوع</th><th>شرط</th><th>قیمت هدف</th><th>مقدار</th><th>وضعیت</th><th>توضیح</th><th></th></tr></thead>
+  <tbody>
+  {% for c in items %}
+    <tr>
+      <td>{{ c.product.name }}</td>
+      <td>{{ c.get_side_display }}</td>
+      <td>{{ c.get_operator_display }}</td>
+      <td class="num">{{ c.target_price|money }}</td>
+      <td class="num">{{ c.quantity|qty }}</td>
+      <td><span class="badge {{ c.status }}">{{ c.get_status_display }}</span></td>
+      <td class="muted">
+        {% if c.status == 'executed' %}اجرا در {{ c.executed_at|jdatetime }} با قیمت {{ c.executed_price|money }}{% else %}{{ c.last_note }}{% endif %}
+      </td>
+      <td>
+        {% if c.status == 'active' %}
+        <form method="post" action="{% url 'orders:cancel_conditional' c.pk %}">{% csrf_token %}
+          <button class="btn red small">لغو</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">سفارش شرطی ثبت نشده است.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% load static fa %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}پلتفرم معاملات طلا{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<header class="nav">
+  <div class="brand">پلتفرم معاملات طلا</div>
+  {% if user.is_authenticated %}
+  <nav>
+    <a href="{% url 'market:table' %}">جدول نرخ</a>
+    {% if user.role == 'dealer' %}
+      <a href="{% url 'orders:list' %}">سفارش‌ها</a>
+      <a href="{% url 'orders:conditional' %}">سفارش شرطی</a>
+    {% elif user.role == 'supplier' %}
+      <a href="{% url 'orders:list' %}">موجودی من</a>
+    {% endif %}
+    <a href="{% url 'settlements:list' %}">تسویه‌ها</a>
+    <a href="{% url 'reports:history' %}">گزارش‌ها</a>
+    {% if user.role == 'admin' %}
+      <a href="{% url 'market:panel' %}">پنل مدیریت</a>
+      <a href="{% url 'admin:index' %}">مدیریت داده‌ها</a>
+    {% endif %}
+  </nav>
+  <div class="user">
+    <a href="{% url 'notifications:list' %}">اعلان‌ها{% if unread_count %} <span class="count">{{ unread_count|fa }}</span>{% endif %}</a>
+    <span>{{ user.display_name }}</span>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn small gray">خروج</button></form>
+  </div>
+  {% endif %}
+</header>
+
+{% if banner_overdue %}
+  <div class="banner danger">⚠ تسویه‌ی معوق دارید؛ تا پرداخت آن امکان ثبت سفارش جدید ندارید. <a href="{% url 'settlements:list' %}">رفتن به تسویه‌ها</a></div>
+{% elif banner_pending %}
+  <div class="banner">⏰ {{ banner_pending|fa }} تسویه‌ی پرداخت‌نشده دارید{% if banner_due %}؛ نزدیک‌ترین مهلت: {{ banner_due|jdatetime }}{% endif %}. <a href="{% url 'settlements:list' %}">مشاهده</a></div>
+{% endif %}
+{% if banner_to_confirm %}
+  <div class="banner">📥 {{ banner_to_confirm|fa }} رسید پرداخت منتظر تأیید شماست. <a href="{% url 'settlements:list' %}">بررسی</a></div>
+{% endif %}
+
+<main class="container">
+  {% for message in messages %}
+    <div class="msg {{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,27 @@
+{% load fa %}
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr>
+    <th>#</th><th>روز معامله</th>
+    {% if show_buyer %}<th>خریدار</th>{% endif %}
+    {% if show_seller %}<th>فروشنده</th>{% endif %}
+    <th>مبلغ (تومان)</th><th>مهلت</th><th>وضعیت</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for s in items %}
+    <tr>
+      <td>{{ s.pk|fa }}</td>
+      <td>{{ s.trade_date|jdate }}</td>
+      {% if show_buyer %}<td>{{ s.buyer.display_name }}</td>{% endif %}
+      {% if show_seller %}<td>{{ s.seller.display_name }}</td>{% endif %}
+      <td class="num">{{ s.amount|money }}</td>
+      <td>{{ s.due_at|jdatetime }}{% if s.is_overdue %} <span class="badge closed">معوق</span>{% endif %}</td>
+      <td><span class="badge {{ s.status }}">{{ s.get_status_display }}</span></td>
+      <td><a href="{% url 'settlements:detail' s.pk %}">جزئیات</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">موردی وجود ندارد.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
