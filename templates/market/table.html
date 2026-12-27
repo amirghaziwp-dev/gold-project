@@ -1,46 +1,44 @@
 {% extends 'base.html' %}
 {% load static fa %}
-{% block title %}جدول نرخ{% endblock %}
+{% block title %}نمای بازار | بازار طلا{% endblock %}
 {% block content %}
-<div class="head">
-  <h2>جدول نرخ لحظه‌ای</h2>
-  <span id="market-badge" class="badge {% if market_open %}open{% else %}closed{% endif %}">{% if market_open %}بازار باز است{% else %}بازار بسته است{% endif %}</span>
-  <span class="muted">به‌روزرسانی خودکار هر ۵ ثانیه · آخرین: <span id="last-update">{{ state.updated_at|jdatetime }}</span></span>
-</div>
+<section class="market-hero">
+  <div class="market-hero-copy">
+    <span class="hero-kicker"><i></i> داشبورد بازار</span>
+    <h1>نبض بازار طلا</h1>
+    <p>نرخ‌ها، موجودی قابل خرید و سفارش‌های لحظه‌ای در یک نگاه.</p>
+    {% if user.role == 'dealer' %}<a class="hero-cta" href="#price-table">مشاهده نرخ‌ها <b>←</b></a>{% elif user.role == 'supplier' %}<a class="hero-cta" href="{% url 'orders:list' %}">ثبت موجودی <b>←</b></a>{% endif %}
+  </div>
+  <div class="hero-market-state">
+    <span class="hero-state-label">وضعیت معاملات</span>
+    <span id="market-badge" class="badge {% if market_open %}open{% else %}closed{% endif %}">{% if market_open %}بازار باز است{% else %}بازار بسته است{% endif %}</span>
+    <span class="hero-update-label">آخرین به‌روزرسانی</span>
+    <b id="last-update">{{ state.updated_at|jdatetime }}</b>
+    <small>نرخ‌ها خودکار به‌روز می‌شوند</small>
+  </div>
+  <div class="hero-coin" aria-hidden="true"><span>Au</span><small>79</small></div>
+</section>
 
-<div class="table-wrap">
-<table class="tbl" id="price-table" data-url="{% url 'market:prices_json' %}">
-  <thead>
-    <tr>
-      <th>محصول</th><th>واحد</th><th>نرخ (تومان)</th><th>تغییر</th><th>موجودی قابل خرید</th>
-      {% if user.role == 'dealer' %}<th>ثبت سفارش فوری</th>{% endif %}
-    </tr>
-  </thead>
-  <tbody>
-  {% for row in rows %}
-    <tr data-id="{{ row.product.id }}">
-      <td>{{ row.product.name }}</td>
-      <td>{{ row.product.get_unit_display }}</td>
-      <td class="price num {{ row.info.direction }}" data-price>{{ row.price_text }}</td>
-      <td class="num {{ row.info.direction }}" data-diff>{{ row.diff_text }}</td>
-      <td class="num" data-supply>{{ row.supply_text }}</td>
-      {% if user.role == 'dealer' %}
-      <td>
-        <form method="post" action="{% url 'orders:place' %}" class="inline">{% csrf_token %}
-          <input type="hidden" name="product" value="{{ row.product.id }}">
-          <input type="number" name="quantity" class="qty" step="{{ row.product.step }}" min="{{ row.product.step }}" placeholder="مقدار" required>
-          <button name="side" value="buy" class="btn green small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('خرید {{ row.product.name }} با نرخ فعلی ثبت شود؟')">خرید</button>
-          <button name="side" value="sell" class="btn red small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('فروش {{ row.product.name }} با نرخ فعلی ثبت شود؟')">فروش</button>
-        </form>
-      </td>
-      {% endif %}
-    </tr>
-  {% empty %}
-    <tr><td colspan="6">هنوز محصولی تعریف نشده است.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% if user.role == 'supplier' %}<p class="muted">برای ثبت موجودی به صفحه‌ی <a href="{% url 'orders:list' %}">موجودی من</a> بروید.</p>{% endif %}
+{% if user.role == 'dealer' %}<div class="helper-strip"><span class="helper-icon">i</span><span>برای ثبت سفارش، مقدار را وارد کن و خرید یا فروش را بزن. قیمت معامله بر اساس نرخ همین لحظه محاسبه می‌شود.</span></div>{% endif %}
+
+<section class="content-section market-section" id="price-table-section">
+  <div class="section-heading"><div><span class="section-kicker">قیمت‌های جاری</span><h2>نرخ محصولات</h2></div><span class="soft-tag">واحد قیمت: تومان</span></div>
+  <div class="table-wrap market-table-wrap">
+  <table class="tbl market-table" id="price-table" data-url="{% url 'market:prices_json' %}">
+    <thead><tr><th>محصول</th><th>واحد</th><th>نرخ هر واحد</th><th>تغییر نرخ</th><th>موجودی قابل خرید</th>{% if user.role == 'dealer' %}<th>ثبت سفارش</th>{% endif %}</tr></thead>
+    <tbody>{% for row in rows %}
+      <tr data-id="{{ row.product.id }}">
+        <td><div class="product-cell"><span class="product-mark">Au</span><strong>{{ row.product.name }}</strong></div></td>
+        <td><span class="unit-pill">{{ row.product.get_unit_display }}</span></td>
+        <td class="price num {{ row.info.direction }}" data-price>{{ row.price_text }}</td>
+        <td class="num {{ row.info.direction }}" data-diff>{{ row.diff_text }}</td>
+        <td class="num" data-supply>{{ row.supply_text }}</td>
+        {% if user.role == 'dealer' %}<td><form method="post" action="{% url 'orders:place' %}" class="inline trade-form">{% csrf_token %}<input type="hidden" name="product" value="{{ row.product.id }}"><input type="number" name="quantity" class="qty" step="{{ row.product.step }}" min="{{ row.product.step }}" placeholder="مقدار" required aria-label="مقدار {{ row.product.name }}"><button name="side" value="buy" class="btn buy-btn small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('خرید {{ row.product.name }} با نرخ فعلی ثبت شود؟')">خرید</button><button name="side" value="sell" class="btn sell-btn small" data-order {% if not market_open %}disabled{% endif %} onclick="return confirm('فروش {{ row.product.name }} با نرخ فعلی ثبت شود؟')">فروش</button></form></td>{% endif %}
+      </tr>
+    {% empty %}<tr><td colspan="6"><div class="empty-state"><strong>هنوز محصولی تعریف نشده</strong><span>پس از افزودن محصول توسط مدیر، نرخ‌ها اینجا نمایش داده می‌شوند.</span></div></td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% if user.role == 'supplier' %}<div class="helper-strip"><span class="helper-icon">i</span><span>برای ثبت موجودی فروش، به <a href="{% url 'orders:list' %}">موجودی من</a> برو.</span></div>{% endif %}
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/market.js' %}"></script>{% endblock %}

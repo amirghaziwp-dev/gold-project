@@ -1,0 +1,67 @@
+{% load static fa %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101722">
+  <title>{% block title %}بازار طلا{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5">
+</head>
+<body>
+<div class="app-shell {% if not user.is_authenticated %}guest-shell{% endif %}">
+  {% if user.is_authenticated %}
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'market:table' %}">
+      <span class="brand-mark" aria-hidden="true">Au</span>
+      <span class="brand-copy"><strong>بازار طلا</strong><small>سامانه معاملات</small></span>
+    </a>
+    <div class="sidebar-caption">فضای کاری</div>
+    <nav class="sidebar-nav" aria-label="منوی اصلی">
+      <a class="{% if request.path == '/market/' %}active{% endif %}" href="{% url 'market:table' %}"><span class="nav-symbol">◈</span><span>نمای بازار</span></a>
+      {% if user.role == 'dealer' %}
+        <a class="{% if request.path == '/orders/' %}active{% endif %}" href="{% url 'orders:list' %}"><span class="nav-symbol">▤</span><span>سفارش‌های من</span></a>
+        <a class="{% if request.path == '/orders/conditional/' %}active{% endif %}" href="{% url 'orders:conditional' %}"><span class="nav-symbol">⌁</span><span>سفارش شرطی</span></a>
+      {% elif user.role == 'supplier' %}
+        <a class="{% if request.path == '/orders/' %}active{% endif %}" href="{% url 'orders:list' %}"><span class="nav-symbol">▤</span><span>موجودی من</span></a>
+      {% endif %}
+      <a class="{% if '/settlements/' in request.path %}active{% endif %}" href="{% url 'settlements:list' %}"><span class="nav-symbol">⇄</span><span>تسویه‌ها</span></a>
+      <a class="{% if '/reports/' in request.path %}active{% endif %}" href="{% url 'reports:history' %}"><span class="nav-symbol">▥</span><span>گزارش‌ها</span></a>
+      {% if user.role == 'admin' %}
+        <div class="sidebar-caption sidebar-caption-gap">مدیریت</div>
+        <a class="{% if request.path == '/market/panel/' %}active{% endif %}" href="{% url 'market:panel' %}"><span class="nav-symbol">⌘</span><span>کنترل بازار</span></a>
+        <a href="{% url 'admin:index' %}"><span class="nav-symbol">⚙</span><span>مدیریت داده‌ها</span></a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user-mark">{{ user.display_name|slice:":1" }}</div>
+      <div class="sidebar-user-copy"><strong>{{ user.display_name }}</strong><small>{{ user.get_role_display }}</small></div>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="sidebar-logout" title="خروج">↗</button></form>
+    </div>
+  </aside>
+  {% endif %}
+
+  <div class="app-main">
+    <header class="topbar">
+      {% if user.is_authenticated %}
+        <div class="topbar-context"><span class="topbar-dot"></span><span>پنل معاملات</span><span class="topbar-divider">/</span><span>{{ user.get_role_display }}</span></div>
+        <div class="topbar-actions"><a class="notification-link" href="{% url 'notifications:list' %}">اعلان‌ها{% if unread_count %}<span class="count">{{ unread_count|fa }}</span>{% endif %}</a><span class="topbar-date">محیط آزمایشی</span></div>
+      {% else %}
+        <a class="brand guest-brand" href="{% url 'market:table' %}"><span class="brand-mark">Au</span><span class="brand-copy"><strong>بازار طلا</strong><small>سامانه معاملات</small></span></a>
+        <span class="topbar-date">ورود کاربران</span>
+      {% endif %}
+    </header>
+
+    {% if banner_overdue %}<div class="banner danger">تسویه‌ی معوق دارید؛ تا پرداخت آن امکان ثبت سفارش جدید ندارید. <a href="{% url 'settlements:list' %}">مشاهده‌ی تسویه‌ها</a></div>
+    {% elif banner_pending %}<div class="banner">{{ banner_pending|fa }} تسویه‌ی پرداخت‌نشده دارید{% if banner_due %}؛ نزدیک‌ترین مهلت: {{ banner_due|jdatetime }}{% endif %}. <a href="{% url 'settlements:list' %}">مشاهده</a></div>{% endif %}
+    {% if banner_to_confirm %}<div class="banner">{{ banner_to_confirm|fa }} رسید پرداخت منتظر تأیید شماست. <a href="{% url 'settlements:list' %}">بررسی</a></div>{% endif %}
+
+    <main class="container">
+      {% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer"><span>بازار طلا <span class="footer-dot">•</span> نسخه‌ی آموزشی</span><span>مدیریت ساده‌ی معاملات و تسویه</span></footer>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

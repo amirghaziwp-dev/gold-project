@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}ورود | بازار طلا{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-intro">
+    <span class="eyebrow">سامانه‌ی معاملات عمده‌فروشی</span>
+    <h1>معاملات طلا،<br><span>ساده و شفاف.</span></h1>
+    <p>قیمت‌ها را دنبال کن، سفارش ثبت کن و تسویه‌ها را در یک فضای مرتب ببین.</p>
+    <div class="gold-orbit" aria-hidden="true"><span>Au</span><i></i><b></b></div>
+    <div class="login-points"><span>● قیمت لحظه‌ای</span><span>● پیگیری سفارش‌ها</span><span>● مدیریت تسویه</span></div>
+  </section>
+  <section class="card login-box">
+    <div class="login-heading"><span class="login-mark">ورود</span><span class="muted">خوش آمدی</span></div>
+    <h2>ورود به سامانه</h2>
+    <p class="muted">برای ادامه، نام کاربری و رمز عبورت را وارد کن.</p>
+    <form method="post">{% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+      <div class="field"><label for="{{ form.username.id_for_label }}">نام کاربری</label>{{ form.username }}</div>
+      <div class="field"><label for="{{ form.password.id_for_label }}">رمز عبور</label>{{ form.password }}</div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn">ورود به حساب <span aria-hidden="true">←</span></button>
+    </form>
+    <p class="login-note">حساب کاربری توسط مدیر سامانه ساخته می‌شود.</p>
+  </section>
+</div>
+{% endblock %}

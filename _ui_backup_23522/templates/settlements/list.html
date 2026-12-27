@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load fa %}
+{% block title %}تسویه‌ها{% endblock %}
+{% block content %}
+<h2>تسویه‌ها</h2>
+<p class="muted">برای هر فروشنده یک تسویه‌ی جدا ساخته می‌شود. مهلت پرداخت: ساعت {{ 10|fa }} صبح روز بعد از معامله.</p>
+
+{% if user.role == 'admin' %}
+  <form method="get" class="filters card">
+    <div class="field"><label>وضعیت</label>
+      <select name="status"><option value="">همه</option>
+        {% for key, label in status_choices %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <button class="btn">فیلتر</button>
+  </form>
+  {% include 'settlements/_table.html' with items=all_items show_buyer=True show_seller=True %}
+{% else %}
+  {% if user.role == 'dealer' %}
+    <h3>بدهی‌های من (به فروشندگان)</h3>
+    {% include 'settlements/_table.html' with items=as_buyer show_seller=True %}
+  {% endif %}
+  <h3>طلب‌های من (از خریداران)</h3>
+  {% include 'settlements/_table.html' with items=as_seller show_buyer=True %}
+{% endif %}
+{% endblock %}

@@ -1,15 +1,26 @@
 {% extends 'base.html' %}
-{% block title %}ورود{% endblock %}
+{% block title %}ورود به بازار طلا{% endblock %}
 {% block content %}
-<div class="card login-box">
-  <h2>ورود به سامانه</h2>
-  <p class="muted">حساب کاربری توسط ادمین ساخته می‌شود.</p>
-  <form method="post">{% csrf_token %}
-    {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
-    <div class="field"><label>نام کاربری</label>{{ form.username }}</div>
-    <div class="field"><label>رمز عبور</label>{{ form.password }}</div>
-    <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn">ورود</button>
-  </form>
+<div class="login-page">
+  <section class="login-aside">
+    <span class="login-eyebrow">سامانه‌ی معاملات طلا</span>
+    <h1>خرید، فروش و تسویه؛<br><span>همه در یک‌جا.</span></h1>
+    <p>قیمت‌های بازار را ببین، سفارش ثبت کن و وضعیت تسویه‌هایت را ساده پیگیری کن.</p>
+    <div class="login-aside-line"></div>
+    <div class="login-aside-note"><span>بازار شفاف</span><span>فرآیند روشن</span><span>پیگیری آسان</span></div>
+  </section>
+  <section class="login-card">
+    <div class="login-card-heading"><span class="login-card-mark">ورود</span><span class="login-secure">حساب کاربری</span></div>
+    <h2>خوش آمدی</h2>
+    <p class="login-subtitle">برای ورود، نام کاربری و رمز عبورت را وارد کن.</p>
+    <form method="post" class="login-form">{% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors.0 }}</div>{% endif %}
+      <div class="field"><label for="{{ form.username.id_for_label }}">نام کاربری</label>{{ form.username }}</div>
+      <div class="field"><label for="{{ form.password.id_for_label }}">رمز عبور</label>{{ form.password }}</div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn login-submit">ورود به حساب <span aria-hidden="true">←</span></button>
+    </form>
+    <div class="login-footnote">حساب کاربری توسط مدیر سامانه ساخته می‌شود.</div>
+  </section>
 </div>
 {% endblock %}
